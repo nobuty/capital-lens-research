@@ -1,0 +1,26 @@
+// CapitalLens: deterministic, synthetic teaching data. No real prices, forecasts or orders.
+export const ASSETS = [
+ {id:'equity',name:'Kenya equity basket',short:'Equity',color:'#087F79',weight:45,desc:'Illustrative listed-equity exposure'},
+ {id:'bonds',name:'Treasury bond basket',short:'Bonds',color:'#325A96',weight:30,desc:'Illustrative local-currency sovereign debt'},
+ {id:'cash',name:'Money market sleeve',short:'Cash',color:'#D59B4D',weight:15,desc:'Illustrative low-volatility cash-like exposure'},
+ {id:'fx',name:'USD-linked sleeve',short:'USD',color:'#7D6B99',weight:10,desc:'Illustrative KES value of a USD holding'}
+];
+export const DEFAULT = ASSETS.map(a=>a.weight);
+export const BENCHMARK=[70,30,0,0];
+export const SCENARIOS=[
+ {id:'equity',name:'Equity sell-off',description:'Illustrative risk-off move with a stronger USD.',shocks:[-12,-2,0,4]},
+ {id:'rates',name:'Rates rise',description:'Illustrative mark-to-market bond price fall.',shocks:[-4,-7,0,1]},
+ {id:'fx',name:'KES weakens',description:'Illustrative currency move and equity repricing.',shocks:[-6,-1,0,10]},
+ {id:'relief',name:'Risk-on recovery',description:'Illustrative equity and bond relief rally.',shocks:[8,3,0,-3]}
+];
+export function rnd(seed=7919){let s=seed>>>0;return()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296;};}
+export function syntheticData(){const rand=rnd();const z=()=>{let v=0;for(let j=0;j<12;j++)v+=rand();return v-6;};let date=new Date('2025-12-16T00:00:00Z');const rows=[];while(rows.length<252){date.setUTCDate(date.getUTCDate()+1);if([0,6].includes(date.getUTCDay()))continue;const i=rows.length;const market=z(),rate=z(),curr=z();const pressure=i>=82&&i<101?-0.004:i>=105&&i<126?0.002:0;const risk=0.00045+0.011*market+0.004*z()+pressure;const bond=.0003+.001*market+.0036*rate+.0016*z()-(i>=168&&i<180?.0016:0);const cash=.00024+.000025*z();const fx=.00008-.0025*market+.0045*curr+.002*z()+(i>=82&&i<101?.0012:0);rows.push({date:date.toISOString().slice(0,10),returns:[risk,bond,cash,fx]});}return rows;}
+const sum=x=>x.reduce((a,b)=>a+b,0);
+export function checkWeights(w){return Array.isArray(w)&&w.length===4&&w.every(v=>Number.isFinite(v)&&v>=0&&v<=100)&&Math.abs(sum(w)-100)<1e-7;}
+export function normalizeWeights(w){if(!Array.isArray(w)||w.length!==4||w.some(v=>!Number.isFinite(v)||v<0)||sum(w)<=0)throw new Error('Enter a positive allocation first.');let n=w.map(v=>Math.round(v/sum(w)*1000)/10);const idx=n.indexOf(Math.max(...n));n[idx]=Math.round((n[idx]+100-sum(n))*10)/10;return n;}
+export function dot(a,b){return sum(a.map((v,i)=>v*b[i]));}
+export function summarize(returns){if(!Array.isArray(returns)||!returns.length||returns.some(x=>!Number.isFinite(x)||x<=-1))throw new Error('Invalid returns.');let wealth=1,peak=1,maxDD=0;const values=[100],drawdowns=[0];for(let r of returns){wealth*=1+r;peak=Math.max(peak,wealth);const dd=wealth/peak-1;maxDD=Math.min(maxDD,dd);values.push(wealth*100);drawdowns.push(dd);}
+const mean=sum(returns)/returns.length;const variance=returns.length>1?sum(returns.map(r=>(r-mean)**2))/(returns.length-1):0;const sorted=[...returns].sort((a,b)=>a-b);const tailN=Math.max(1,Math.ceil(.05*returns.length));const cutoff=sorted[tailN-1];return{totalReturn:wealth-1,volatility:Math.sqrt(252*variance),maxDrawdown:maxDD,values,drawdowns,var95:Math.max(0,-cutoff),expectedShortfall:Math.max(0,-sum(sorted.slice(0,tailN))/tailN),tailN};}
+export function analyze(rows,w,capital=1000000){if(!checkWeights(w))throw new Error('Allocation must sum to 100%.');if(!Number.isFinite(capital)||capital<=0)throw new Error('Capital must be positive.');if(!rows.length||rows.some((r,i)=>r.returns.length!==4||r.returns.some(v=>!Number.isFinite(v)||v<=-1)||(i>0&&r.date<=rows[i-1].date)))throw new Error('Invalid or unsorted sample.');const weights=w.map(v=>v/100),benchmarkWeights=BENCHMARK.map(v=>v/100),port=rows.map(r=>dot(weights,r.returns)),bench=rows.map(r=>dot(benchmarkWeights,r.returns));let value=capital;const contribution=[0,0,0,0];for(let i=0;i<rows.length;i++){for(let j=0;j<4;j++)contribution[j]+=value*weights[j]*rows[i].returns[j];value*=1+port[i];}const p=summarize(port),b=summarize(bench);return{p,b,port,bench,contribution,capital,end:value,active:p.totalReturn-b.totalReturn,assetStats:ASSETS.map((a,i)=>summarize(rows.map(r=>r.returns[i])))};}
+export function stress(w,capital,shocks){if(!checkWeights(w)||!Number.isFinite(capital)||capital<=0||shocks.length!==4||shocks.some(x=>!Number.isFinite(x)||x<=-100))throw new Error('Invalid stress inputs.');const effects=w.map((v,i)=>capital*v/100*shocks[i]/100);const pnl=sum(effects);return{effects,pnl,change:pnl/capital,end:capital+pnl};}
+export function csv(rows,a,w){const head=['date','portfolio_daily_return','benchmark_daily_return','portfolio_value_kes','portfolio_index','benchmark_index','drawdown','equity_return','bond_return','money_market_return','usd_return',...ASSETS.map(x=>x.id+'_weight_pct')];return [head.join(','),...rows.map((r,i)=>[r.date,a.port[i].toFixed(8),a.bench[i].toFixed(8),(a.capital*a.p.values[i+1]/100).toFixed(2),a.p.values[i+1].toFixed(6),a.b.values[i+1].toFixed(6),a.p.drawdowns[i+1].toFixed(8),...r.returns.map(v=>v.toFixed(8)),...w].join(','))].join('\n')+'\n';}
