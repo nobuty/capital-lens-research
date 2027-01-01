@@ -1,6 +1,6 @@
 # CapitalLens | Portfolio Risk & Research Lab
 
-An independent, AI-assisted portfolio prototype using deterministic **synthetic** return data across four Kenya-inspired illustrative exposures: equities, sovereign bonds, money market instruments, and a USD-linked sleeve. Not affiliated with any investment bank. All data is fictional; this is not live market research, a backtest of actual instruments, or investment advice.
+An educational portfolio prototype using deterministic **synthetic** return data across four Kenya-inspired illustrative exposures: equities, sovereign bonds, money market instruments, and a USD-linked sleeve. Not affiliated with any investment bank. All data is fictional; this is not live market research, a backtest of actual instruments, or investment advice.
 
 ## Live demo
 
@@ -41,4 +41,4 @@ Ten executable unit tests cover data determinism, allocations, correct compoundi
 
 ## Scope
 
-Static front end only; no brokerage connectivity, order execution, portfolio advice, private financial data, actual client work or employer affiliation. The design and implementation were developed with AI assistance as a personal educational portfolio prototype.
+Static front end only; no brokerage connectivity, order execution, portfolio advice, private financial data, actual client work or employer affiliation. This project is a personal educational portfolio prototype.
