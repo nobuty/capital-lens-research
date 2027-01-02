@@ -4,7 +4,7 @@ An educational portfolio prototype using deterministic **synthetic** return data
 
 ## Live demo
 
-https://capitallens-research.centeredmug64.chatgpt.site
+https://nobuty.github.io/capital-lens-research/
 
 ## What the dashboard demonstrates
 
